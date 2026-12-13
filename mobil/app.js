@@ -279,7 +279,7 @@ const E = {
     <p class="not" style="margin-top:14px">${GARANTI_NOT}</p></div>`;
   },
   wa() {
-    return `<div class="sohbet"><header><button class="ib" data-geri aria-label="Geri">${IK('geri')}</button><span class="av">KALE</span><div><b>Kale servis asistanı</b><span>WhatsApp üzerinden, örnek konuşma</span></div></header><div class="mj" id="mj" role="log" aria-label="Örnek konuşma"></div><div class="yazi"><div>Örnek görüşme</div>${IK('kamera')}${IK('gonder')}</div></div>`;
+    return `<div class="sohbet"><header><button class="ib" data-geri aria-label="Geri">${IK('geri')}</button><span class="av av-logo"><img src="../assets/kale-ikon.svg" alt="Kale"></span><div><b>Kale servis asistanı</b><span>WhatsApp üzerinden, örnek konuşma</span></div></header><div class="mj" id="mj" role="log" aria-label="Örnek konuşma"></div><div class="yazi"><div>Örnek görüşme</div>${IK('kamera')}${IK('gonder')}</div></div>`;
   },
   bildirim() {
     const b = [...(S.onay === 'onayli' ? [['tik', 'Hesabınız onaylandı', 'Kale ekibi bilgilerinizi onayladı; mesleki hesabınızın bütün özellikleri açıldı.', 'Şimdi']] : []), ['zil', 'Gömme rezervuar sistemi', 'Taşıyıcının teknik çizimi ve montaj rehberi ürün sayfasında.', 'Bugün 10:20'], ['servis', 'Servis kaydınız güncellendi', 'KLS-24817: servis ekibi parçayla yola çıktı.', 'Dün 16:05'], ...(S.izin.dg ? [['zil', 'Doğum gününüz kutlu olsun', 'Bu ay seramik yapıştırıcılarında bayilerde kampanya var (örnek).', '14 Mayıs']] : []), ['dosya', 'Montaj şeması güncellendi', 'Gömme rezervuar tij ayarı rehberi yenilendi.', '2 Mayıs'], ['zil', 'Kampanya: derz dolgusunda fırsat', 'Seçili bayilerde, 31 Aralık\'a kadar (örnek).', '28 Nisan']];
