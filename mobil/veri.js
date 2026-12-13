@@ -116,6 +116,65 @@ const tipler = [
   { id: 'tali', ad: 'Tali bayi', acik: 'Bir bayiye bağlı satış noktası' },
   { id: 'bayi', ad: 'Bayi', acik: 'Kale ürünü satan işletme' }
 ];
-return { TL, gruplar, urunler, yapSeviye, yapGerekce, alet, montajKisa, servisler, yakin, tipler,
+
+/* Metraj hesabı. Kaynaklar:
+   Yapıştırıcı tüketimi (kalekim.com ürün sayfaları, "Tüketim" satırı; PDF teknik föy bulunamadı):
+     1051: https://www.kalekim.com/1051-kalekim (ortalama 3-5 kg/m2, 25 kg kraft torba)
+     1055 Granitech: https://www.kalekim.com/1055-granitech (ortalama 3-5 kg/m2, 25 kg kraft torba)
+     1054 Technoflex: https://www.kalekim.com/1054-technoflex (ortalama 3-5 kg/m2, 25 kg kraft torba)
+     1059 Ultratech: https://www.kalekim.com/1059-ultratech (ortalama 4,5-6,5 kg/m2 kombine yöntem; 25 kg toz + 7,5 lt sıvı)
+   Derz dolgu 2300 Fugaflex: https://www.kalekim.com/2300-fugaflex (1 kg, 5 kg polietilen torba, 20 kg kraft torba; 32 renk).
+     Sayfada tüketim tablosu yok, yalnız "Tüketim Hesaplama" aracına (https://www.kalekim.com/tuketim-hesapla: karo en, boy, derz derinliği, derz genişliği, alan) bağlanıyor;
+     aracın formülü yayımlanmamış. Bu yüzden derz tüketimi ÖRNEK formülle hesaplanır: kg/m2 = (en+boy)/(en*boy) * kalınlık * derz genişliği * 1,6 (mm; yoğunluk 1,6 örnek).
+   Renk adları: Kalekim 2023-1 Fiyat Listesi, "Fugaflex Derz Dolgu (1-6 mm)" bölümü (stok kodları 2351-2398):
+     https://static.kalekim.com/file/2/2/2023-1%20Kalekim%20Fiyat%20Listesi/c92fcce5-b3d9-418a-9784-2ec8dc9cf056
+   Renk kutucuklarının hex tonları ÖRNEKTİR (kartela görseli ya da hex değeri sitede yok); adlar gerçektir. */
+const hesap = {
+  fire: 0.10,
+  yap: {
+    k1: { min: 3, max: 5, kg: 25, birim: 'torba', amb: '25 kg', url: 'https://www.kalekim.com/1051-kalekim' },
+    k2: { min: 3, max: 5, kg: 25, birim: 'torba', amb: '25 kg', url: 'https://www.kalekim.com/1055-granitech' },
+    k3: { min: 3, max: 5, kg: 25, birim: 'torba', amb: '25 kg', url: 'https://www.kalekim.com/1054-technoflex' },
+    k4: { min: 4.5, max: 6.5, kg: 25, birim: 'set', amb: '25 kg toz + 7,5 lt sıvı', url: 'https://www.kalekim.com/1059-ultratech' }
+  },
+  derz: { kg: 5, yog: 1.6, ad: '2300 Fuga Flex', url: 'https://www.kalekim.com/2300-fugaflex' },
+  kalinlik: { s1: 8, s2: 6, s3: 6, s4: 6, s5: 9 }, // örnek kalınlıklar (mm); s1 ürün adında 8 mm yazar
+  renkEsle: { s1: 'Beyaz', s2: 'Beyaz', s3: 'Kapadokya Kızıl Kahve', s4: 'Uludağ Gri', s5: 'Gri' },
+  renkler: [
+    ['Beyaz', '#F4F3EF'],
+    ['Vanilya', '#F1E6C8'],
+    ['Yasemin', '#F3EBD3'],
+    ['Kapadokya Krem', '#EADBB8'],
+    ['Fildişi', '#EFE6D2'],
+    ['Pudra', '#E3CFC6'],
+    ['Gül Kurusu', '#CFA9A0'],
+    ['Kapadokya Bej', '#D8C29D'],
+    ['Didim Bej', '#CDB68E'],
+    ['Bahama Bej', '#C8B38B'],
+    ['Saten Gri', '#C7C9CB'],
+    ['Gri', '#A3A6A9'],
+    ['Uludağ Gri', '#8D9094'],
+    ['Avanos Bej', '#CBB08A'],
+    ['Ürgüp Bej', '#C1A47E'],
+    ['Nevşehir Bej', '#B9A07C'],
+    ['Sütlü Kahve', '#A98B6B'],
+    ['Milet Kahve', '#8A6A4C'],
+    ['Kahverengi', '#6F4E37'],
+    ['Kapadokya Kızıl Kahve', '#8B5A3C'],
+    ['Kotto', '#B8693F'],
+    ['Atlas Mavi', '#4F7FB0'],
+    ['Akdeniz Mavi', '#3E8FB5'],
+    ['Havuz Mavi', '#4FB4D8'],
+    ['Hardal Sarı', '#D1A12B'],
+    ['Çağla Yeşili', '#A6C49A'],
+    ['Antrasit', '#4A4D52'],
+    ['Siyah', '#1E1F21'],
+    ['Ceviz', '#5A3F2C'],
+    ['Saten Sarı', '#E3CE7A'],
+    ['Kakao', '#4B3126'],
+    ['Bitter', '#2F2220']
+  ]
+};
+return { TL, hesap, gruplar, urunler, yapSeviye, yapGerekce, alet, montajKisa, servisler, yakin, tipler,
   u: id => urunler.find(x => x.id === id), grup: id => urunler.filter(x => x.g === id) };
 })();

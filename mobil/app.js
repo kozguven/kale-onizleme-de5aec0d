@@ -13,7 +13,7 @@ const slotMetin = i => `${GUNLER[Math.floor(i / 2)]}, ${ARALIK[i % 2]}`;
 const GARANTI_NOT = 'Garanti içi işi Kale öder, garanti dışı işi siz ödersiniz; tutar işlemden önce bildirilir. Garanti durumunu servis, ürünü yerinde inceledikten sonra belirler.';
 const tarihTR = d => d ? d.split('-').reverse().join('.') : 'Girilmedi';
 const fiyatAcik = () => { try { return localStorage.getItem('kale_fiyat') !== 'kapali'; } catch (_) { return true; } };
-const S = { uye: null, tip: null, f: { tur: 'bireysel' }, izin: IZIN0(), sa: SA0(), rd: [], yorum: '', yigin: [], cur: ['acilis', ''], sv: null, svUrun: 'v2', ariza: 0, medya: { foto: false, video: false }, yzAcik: true, konum: '', secNokta: null, qr: 'v1', q: '', gecmis: [] };
+const S = { mt: { m2: 20, j: 3, kal: {}, ew: 60, eb: 60, kk: 8, renk: {} }, uye: null, tip: null, f: { tur: 'bireysel' }, izin: IZIN0(), sa: SA0(), rd: [], yorum: '', yigin: [], cur: ['acilis', ''], sv: null, svUrun: 'v2', ariza: 0, medya: { foto: false, video: false }, yzAcik: true, konum: '', secNokta: null, qr: 'v1', q: '', gecmis: [] };
 const ekr = $('#ekran'), sek = $('#sekme');
 const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const tipAd = id => (K.tipler.find(t => t.id === id) || {}).ad || '';
@@ -56,6 +56,52 @@ const urSatir = x => `<button class="ur" data-git="urun:${x.id}"><div class="g">
 function urunListe(sec) {
   const liste = K.urunler.filter(x => (sec === 'hepsi' || x.g === sec) && sade([x.ad, x.kod, x.ebat].join(' ')).includes(sade(S.q)));
   return liste.map(urSatir).join('') || `<p class="not" role="status">Ürün bulunamadı. Ürün kodunu veya ölçüyü deneyin.</p><button class="btn ikinci" data-act="temizle">Tüm ürünleri göster</button>`;
+}
+const ebatCm = x => { const m = String(x.ebat).match(/(\d+)\s*[×x]\s*(\d+)/); return m ? [+m[1], +m[2]] : [60, 60]; };
+const sayi = v => Number(String(v).replace(',', '.'));
+const tr1 = n => String(Math.round(n * 100) / 100).replace('.', ',');
+function mtHesap(x) {
+  const H = K.hesap, m = S.mt, f = 1 + H.fire, m2 = sayi(m.m2);
+  const seramik = x.g === 'seramik';
+  const [en, boy] = seramik ? ebatCm(x) : [sayi(m.ew), sayi(m.eb)];
+  const kal = seramik ? (m.kal[x.id] ?? H.kalinlik[x.id] ?? 8) : sayi(m.kk), j = sayi(m.j);
+  if (!(m2 > 0) || !(en > 0) || !(boy > 0) || !(kal > 0) || !(j > 0)) return null;
+  const dk = ((en * 10 + boy * 10) / (en * 10 * boy * 10)) * kal * j * H.derz.yog;
+  const pk = Math.max(1, Math.ceil(m2 * dk * f / H.derz.kg));
+  let y = null;
+  if (seramik) { const yy = UR(K.yapSeviye[x.yap].k), t = H.yap[yy.id], ort = (t.min + t.max) / 2; y = { u: yy, t, ort, adet: Math.max(1, Math.ceil(m2 * ort * f / t.kg)) }; }
+  return { m2, en, boy, kal, j, dk, pk, y };
+}
+function mtSonuc(x, mod) {
+  const h = mtHesap(x);
+  if (!h) return '<p class="mt-son">Geçerli değerler yazın (metraj, ölçüler sıfırdan büyük olmalı).</p>';
+  const H = K.hesap, mm = tr1(h.m2);
+  const ana = x.g === 'seramik'
+    ? `<b>${mm} m² için önerilen:</b> ${h.y.adet} ${h.y.t.birim} <b>${e(h.y.u.ad)}</b> (${h.y.t.amb}), ${h.pk} paket <b>${H.derz.ad}</b> derz dolgu (${H.derz.kg} kg)`
+    : `<b>${mm} m², ${h.en}×${h.boy} cm karo için:</b> ${h.pk} paket <b>${H.derz.ad}</b> derz dolgu (${H.derz.kg} kg)`;
+  const kisa = `<p class="mt-son">${ana}</p>`;
+  if (mod === 'kisa') return kisa + `<small>Fire payı %${H.fire * 100} dahil, yukarı yuvarlandı. Derz miktarı örnek formüldür.</small>`;
+  return kisa + `<ul class="mt-not">${x.g === 'seramik' ? `<li>Yapıştırıcı: kalekim.com ürün sayfasında ortalama ${tr1(h.y.t.min)} ile ${tr1(h.y.t.max)} kg/m² yazar; hesapta orta değer ${tr1(h.y.ort)} kg/m² kullanıldı.</li>` : ''}
+    <li>Fire payı %${H.fire * 100} eklendi; torba ve paket sayısı yukarı yuvarlandı.</li>
+    <li>Derz dolgu (örnek): ${tr1(h.dk)} kg/m². Karo ${h.en}×${h.boy} cm, kalınlık ${h.kal} mm${x.g === 'seramik' ? ' (örnek)' : ''}, derz ${h.j} mm. Kalekim'in hesaplayıcı formülü yayımlanmadığından standart örnek formül kullanıldı.</li></ul>
+    <p class="not">Tüketim karo ebadı, mala dişi ve zemine göre değişir; kesin miktar Kalekim teknik föyünden.</p>`;
+}
+const mtGirdi = (ad, k, v, ek = '') => `<label class="alan"><span>${ad}</span><input type="number" inputmode="decimal" min="1" step="any" value="${v}" data-mt="${k}" ${ek}></label>`;
+function mtKart(x, mod) {
+  const m = S.mt, H = K.hesap;
+  if (mod === 'kisa') return `<div class="oneri mtk"><h4>Metraj hesabı</h4><div class="satir-g">${mtGirdi('Metraj (m²)', 'm2', m.m2)}${x.g === 'kalekim' ? mtGirdi('Karo en (cm)', 'ew', m.ew) + mtGirdi('Karo boy (cm)', 'eb', m.eb) : ''}</div><div data-mtson="kisa">${mtSonuc(x, 'kisa')}</div>${x.g === 'kalekim' ? '' : `<button class="baglanti" data-git="urun:${x.id}|yap!">Ayrıntı ve derz rengi</button>`}</div>`;
+  const seramik = x.g === 'seramik', [en, boy] = ebatCm(x);
+  return `<div class="oneri mtk"><h4>Metraj hesabı</h4>${mtGirdi('Metraj (m²)', 'm2', m.m2)}
+    ${seramik ? `<p class="ipucu" style="margin-bottom:8px">Karo ebadı ${en}×${boy} cm (ürün bilgisinden).</p>` : `<div class="satir-g">${mtGirdi('Karo en (cm)', 'ew', m.ew)}${mtGirdi('Karo boy (cm)', 'eb', m.eb)}</div>`}
+    <div class="satir-g">${mtGirdi(seramik ? 'Karo kalınlığı (mm, örnek)' : 'Karo kalınlığı (mm)', 'kal', seramik ? (m.kal[x.id] ?? H.kalinlik[x.id] ?? 8) : m.kk)}<label class="alan"><span>Derz genişliği (mm)</span><select data-mt="j">${[1, 2, 3, 4, 5, 6].map(j => `<option ${+m.j === j ? 'selected' : ''}>${j}</option>`).join('')}</select></label></div>
+    <div data-mtson="tam">${mtSonuc(x, 'tam')}</div></div>`;
+}
+function renkBlok(x) {
+  const H = K.hesap, oner = H.renkEsle[x.id], sec = S.mt.renk[x.id] || oner || 'Beyaz';
+  return `<h4>Derz rengi</h4><p>${oner ? `Ürününüze en yakın derz dolgu rengi: <b>${oner}</b> önerilir. Farklı bir renk isterseniz kendiniz değiştirebilirsiniz.` : 'Karonuza en yakın derz dolgu rengini seçin.'}</p>
+    <p class="ipucu" style="margin:6px 0 10px">Seçiminiz: <b>${sec}</b></p>
+    <div class="renkler" role="radiogroup" aria-label="Derz dolgu rengi">${H.renkler.map(r => `<button role="radio" aria-checked="${r[0] === sec}" class="${r[0] === sec ? 'on' : ''}" data-act="renkSec:${r[0]}"><i style="background:${r[1]}"></i>${r[0]}</button>`).join('')}</div>
+    <p class="not" style="margin-top:10px">Renk adları Kalekim 2300 Fugaflex renk listesindendir (32 renk). Kutucuk tonları ekranda yaklaşık gösterilir (örnek); kesin renk için Kalekim renk kartelasına bakın.</p>`;
 }
 const grupGorsel = id => { const u = K.grup(id)[0]; return u.foto ? `<img src="../assets/urun/${u.foto}" alt="${u.ad.replace(/"/g, '')}" loading="lazy">` : GORSEL.gorsel(u); };
 const E = {
@@ -130,18 +176,20 @@ const E = {
   urun(p) {
     const [id, tabIn] = (p || 'v1').split('|'), x = UR(id);
     const yapOn = x.g === 'seramik' || x.g === 'kalekim';
-    const tablar = [['teknik', 'Teknik bilgi'], ['montaj', 'Montaj']].concat(x.cizim ? [['cizim', 'Teknik çizim']] : [], yapOn ? [['yap', 'Uygun yapıştırıcı']] : [], [['alet', 'Gereken alet'], ['belge', 'Belgeler']]);
+    const tablar = [['teknik', 'Teknik bilgi'], ['montaj', 'Montaj']].concat(x.cizim ? [['cizim', 'Teknik çizim']] : [], yapOn ? [['yap', x.id === 'k5' ? 'Derz hesabı' : 'Uygun yapıştırıcı']] : [], [['alet', 'Gereken alet'], ['belge', 'Belgeler']]);
     const tab = tabIn && tablar.some(t => t[0] === tabIn) ? tabIn : 'teknik';
     let onerim = '';
     if (x.g === 'seramik') { const sv = K.yapSeviye[x.yap], y = UR(sv.k);
-      onerim = `<div class="oneri"><h4>Bu ürün için önerilen Kalekim yapıştırıcısı</h4><button class="ur" style="border:0;padding:0" data-git="urun:${y.id}"><div class="g">${GORSEL.gorsel(y)}</div><div><b>${y.ad}</b><span class="rozet k" style="align-self:flex-start;margin:4px 0">${sv.ad}</span><span>${K.yapGerekce[x.yap]}</span></div></button></div>`; }
+      onerim = `<div class="oneri"><h4>Bu ürün için önerilen Kalekim yapıştırıcısı</h4><button class="ur" style="border:0;padding:0" data-git="urun:${y.id}"><div class="g">${GORSEL.gorsel(y)}</div><div><b>${y.ad}</b><span class="rozet k" style="align-self:flex-start;margin:4px 0">${sv.ad}</span><span>${K.yapGerekce[x.yap]}</span></div></button></div>` + mtKart(x, 'kisa'); }
+    if (x.id === 'k5') onerim = mtKart(x, 'kisa');
     if (x.id === 'v3') onerim = `<div class="not uy" style="margin:12px 0"><b>Uygulama ölçüsü:</b> dolap üstü lavabo için üst kot zeminden 84 ile 85 cm olmalıdır. Çamaşır makinesi üstüne alınacaksa 83 ile 84 cm.</div>`;
     if (x.teknikOrnek && tab !== 'montaj') onerim = `<button class="oneri" style="width:100%;text-align:left" data-git="urun:${x.id}|montaj"><h4>Montaj rehberi</h4><span style="color:var(--g3)">Şema, adım adım montaj, doğru alet ve sık yapılan hatalar</span></button>`;
     let ic = '';
     if (tab === 'teknik') ic = `<p>${e(x.ozet)}</p><table class="tablo">${x.teknik.map(r => sat(r[0], r[1])).join('')}</table><p class="not" style="margin-top:12px">Ölçü ve değerler örnektir; Kale teknik föyünden doldurulacak.</p>`;
     if (tab === 'cizim') ic = cizimTab(x);
     if (tab === 'montaj') ic = x.teknikOrnek ? montajKlozet(x) : `<ul class="liste-d">${K.montajKisa[x.g].map(m => `<li>${m}</li>`).join('')}</ul><p class="not">Ayrıntılı montaj şeması bu ürün için Kale'den gelince eklenecek. Örnek için Idea 2.0 Smart Asma Klozet sayfasına bakın.</p><button class="btn ikinci" style="margin-top:10px" data-git="urun:v1|montaj">Asma klozet montaj örneğini aç</button>`;
-    if (tab === 'yap') ic = x.g === 'seramik' ? Object.entries(K.yapSeviye).map(([k, s]) => { const y = UR(s.k); return `<button class="seviye ${x.yap === k ? 'on' : ''}" data-git="urun:${y.id}"><div class="g">${GORSEL.gorsel(y)}</div><div><b>${s.ad} ${x.yap === k ? '<span class="rozet k">Önerilen</span>' : ''}</b><span>${s.not}</span></div></button>`; }).join('') + `<p class="not" style="margin-top:12px">Gerekçe: ${K.yapGerekce[x.yap]}</p>`
+    if (tab === 'yap' && x.id === 'k5') ic = mtKart(x, 'tam') + `<div class="oneri" id="renk-blok">${renkBlok(x)}</div>`;
+    else if (tab === 'yap') ic = x.g === 'seramik' ? mtKart(x, 'tam') + `<div class="oneri" id="renk-blok">${renkBlok(x)}</div>` + Object.entries(K.yapSeviye).map(([k, s]) => { const y = UR(s.k); return `<button class="seviye ${x.yap === k ? 'on' : ''}" data-git="urun:${y.id}"><div class="g">${GORSEL.gorsel(y)}</div><div><b>${s.ad} ${x.yap === k ? '<span class="rozet k">Önerilen</span>' : ''}</b><span>${s.not}</span></div></button>`; }).join('') + `<p class="not" style="margin-top:12px">Gerekçe: ${K.yapGerekce[x.yap]}</p>`
       : `<p>Bu yapıştırıcı şu seramiklerde önerilir (örnek eşleştirme; Kalekim teknik föyüyle doğrulanır).</p>${K.grup('seramik').filter(s => s.yap === x.seviye).map(urSatir).join('') || '<p class="not">Bu seviye için örnek listede ürün yok; derz dolgusu bütün karolarla kullanılır.</p>'}`;
     if (tab === 'alet') ic = x.teknikOrnek ? aletKlozet() : `<ul class="liste-d">${K.alet[x.g].map(a => `<li>${a}</li>`).join('')}</ul>`;
     if (tab === 'belge') ic = ['Teknik föy', 'Montaj şeması', 'Ürün bakım ve kullanım kılavuzu'].map(b => `<button class="belge" data-act="toast:Örnek bağlantı; gerçek PDF Kale'den yüklenecek">${IK('dosya')}<div><b>${b}</b><span>Kale'den gelecek PDF</span></div></button>`).join('');
@@ -447,6 +495,7 @@ const act = {
   zoomKapat() { $('#zoom').hidden = true; ekr.inert = sek.inert = $('.yan').inert = false; $('.cizim')?.focus(); },
   ariza(i) { S.ariza = +i; S.svSorun = undefined; git('sv1', '', false, true); },
   ozetle() { git('ozet'); },
+  renkSec(ad) { const id = S.cur[1].split('|')[0]; S.mt.renk[id] = ad; $('#renk-blok', ekr).innerHTML = renkBlok(UR(id)); $(`[data-act="renkSec:${ad}"]`, ekr)?.focus({ preventScroll: true }); },
   fatura() { S.sa.fatura = !S.sa.fatura; git('svSatin', '', false, true); },
   rd(i) { i = +i; const k = S.rd.indexOf(i); if (k >= 0) S.rd.splice(k, 1); else { S.rd.push(i); if (S.rd.length > 2) S.rd.shift(); } git('svRand', '', false, true); },
   bayiGoster() { const el = $('#bayiler', ekr); if (el) ekr.scrollTop += el.getBoundingClientRect().top - ekr.getBoundingClientRect().top - 64; },
@@ -524,6 +573,13 @@ function handle(t) {
 ekr.addEventListener('input', ev => {
   const t = ev.target;
   if (t.hasAttribute('aria-invalid')) hataSil(t);
+  if (t.dataset.mt) {
+    const k = t.dataset.mt, id = S.cur[1].split('|')[0];
+    if (k === 'kal' && UR(id).g === 'seramik') S.mt.kal[id] = t.value; else S.mt[k === 'kal' ? 'kk' : k] = t.value;
+    $$(`[data-mt="${k}"]`, ekr).forEach(o => { if (o !== t) o.value = t.value; });
+    $$('[data-mtson]', ekr).forEach(o => { o.innerHTML = mtSonuc(UR(id), o.dataset.mtson); });
+    return;
+  }
   if (t.dataset.f) S.f[t.dataset.f] = t.value;
   if (t.dataset.s) S.sa[t.dataset.s] = t.value;
   if (t.dataset.sv === 'yorum') S.yorum = t.value;
